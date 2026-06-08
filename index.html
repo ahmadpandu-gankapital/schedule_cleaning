@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive PM Compliance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-base: #030712; 
+            --bg-card: #111827;
+            --bg-header: rgba(3, 7, 18, 0.85);
+            --text-main: #f9fafb;
+            --text-dim: #9ca3af;
+            
+            --neon-blue: #00f3ff;
+            --neon-green: #00ff66;
+            --neon-red: #ff0055;
+            --border: #1f2937;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            margin: 0; padding: 0; padding-bottom: 130px; 
+            overflow-y: scroll;
+        }
+
+        .header {
+            position: sticky; top: 0;
+            background: var(--bg-header);
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            z-index: 50; border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+            padding: 20px 0 0 0; box-shadow: 0 4px 30px rgba(0, 243, 255, 0.05);
+        }
+
+        .header-content { max-width: 850px; margin: 0 auto; padding: 0 20px; }
+
+        .header-top-row {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 15px; flex-wrap: wrap; gap: 10px;
+        }
+
+        .header-title h1 {
+            margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: 1px; color: #fff;
+            text-shadow: 0 0 10px var(--neon-blue), 0 0 20px rgba(0, 243, 255, 0.5);
+        }
+
+        .date-badge {
+            background: rgba(0, 243, 255, 0.1); color: var(--neon-blue);
+            padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+            border: 1px solid rgba(0, 243, 255, 0.3); box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+        }
+
+        .controls-row {
+            display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;
+        }
+
+        /* Styling Dropdown Filter */
+        .station-select {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            color: var(--neon-blue);
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600; font-size: 0.9rem;
+            outline: none; cursor: pointer;
+            transition: 0.3s;
+            flex-grow: 1;
+        }
+
+        .station-select:focus, .station-select:hover {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+        }
+
+        .station-select option { background: var(--bg-card); color: #fff; }
+
+        .period-nav { display: flex; gap: 8px; flex-grow: 2; }
+        .period-btn {
+            flex: 1; background: rgba(255, 255, 255, 0.03); color: var(--text-dim);
+            border: 1px solid var(--border); padding: 10px; border-radius: 10px;
+            font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 0.85rem;
+            cursor: pointer; transition: 0.3s; position: relative; overflow: hidden;
+        }
+        .period-btn:hover { background: rgba(0, 243, 255, 0.05); color: #fff; border-color: rgba(0, 243, 255, 0.4); transform: translateY(-2px); }
+        .period-btn.active {
+            background: rgba(0, 243, 255, 0.15); color: var(--neon-blue); border-color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3), inset 0 0 10px rgba(0, 243, 255, 0.1);
+            text-shadow: 0 0 8px var(--neon-blue); transform: translateY(0);
+        }
+
+        .progress-wrapper { margin-bottom: -1px; }
+        .progress-text { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-dim); margin-bottom: 12px; font-weight: 500; }
+        .progress-bar-bg { height: 6px; background: rgba(255, 255, 255, 0.05); width: 100%; border-radius: 3px 3px 0 0; position: relative; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: var(--neon-blue); width: 0%; transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.5s ease; border-radius: 3px 3px 0 0; box-shadow: 0 0 15px var(--neon-blue); }
+        .progress-bar-fill::after { content: ''; position: absolute; right: 0; top: 0; height: 100%; width: 20px; background: #fff; filter: blur(5px); opacity: 0.7; }
+
+        .task-container { max-width: 850px; margin: 30px auto 0; padding: 0 20px; display: flex; flex-direction: column; gap: 16px; }
+
+        .task-row {
+            background: var(--bg-card); border: 1px solid var(--border); border-left: 4px solid var(--border);
+            border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 15px; transition: 0.3s;
+        }
+        .task-row:hover { transform: translateY(-4px) scale(1.01); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5); border-color: rgba(255, 255, 255, 0.1); }
+
+        .task-row.state-sudah { border-left-color: var(--neon-green); background: linear-gradient(90deg, rgba(0, 255, 102, 0.08) 0%, var(--bg-card) 100%); border-color: rgba(0, 255, 102, 0.3); box-shadow: 0 0 15px rgba(0, 255, 102, 0.1); }
+        .task-row.state-belum { border-left-color: var(--neon-red); background: linear-gradient(90deg, rgba(255, 0, 85, 0.08) 0%, var(--bg-card) 100%); border-color: rgba(255, 0, 85, 0.3); box-shadow: 0 0 15px rgba(255, 0, 85, 0.1); }
+
+        .task-info { display: flex; flex-direction: column; gap: 10px; }
+        .station-badge {
+            background: rgba(0, 243, 255, 0.05); color: var(--neon-blue); padding: 5px 12px; border-radius: 8px;
+            font-size: 0.75rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; width: fit-content; border: 1px solid rgba(0, 243, 255, 0.2);
+        }
+        .task-text { font-size: 0.95rem; line-height: 1.6; color: var(--text-main); font-weight: 400; }
+
+        .action-group { display: flex; background: rgba(0, 0, 0, 0.5); border-radius: 10px; padding: 6px; gap: 8px; border: 1px solid rgba(255, 255, 255, 0.05); }
+        .action-btn {
+            flex: 1; text-align: center; padding: 12px 0; border-radius: 8px; font-size: 0.85rem; font-weight: 700;
+            color: var(--text-dim); cursor: pointer; transition: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); user-select: none; background: transparent;
+        }
+
+        .action-btn.btn-sudah:hover { color: var(--neon-green); background: rgba(0, 255, 102, 0.1); text-shadow: 0 0 8px var(--neon-green); }
+        .action-btn.btn-belum:hover { color: var(--neon-red); background: rgba(255, 0, 85, 0.1); text-shadow: 0 0 8px var(--neon-red); }
+
+        .task-row.state-sudah .btn-sudah { background: var(--neon-green); color: #000; box-shadow: 0 0 15px var(--neon-green); transform: scale(1.05); }
+        .task-row.state-belum .btn-belum { background: var(--neon-red); color: #fff; box-shadow: 0 0 15px var(--neon-red); transform: scale(1.05); }
+        .task-row.state-sudah .btn-belum { opacity: 0.5; }
+        .task-row.state-belum .btn-sudah { opacity: 0.5; }
+
+        .submit-panel {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(3, 7, 18, 0.9);
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border-top: 1px solid rgba(0, 243, 255, 0.1); padding: 25px 0; z-index: 100; display: flex; justify-content: center;
+        }
+
+        .btn-submit {
+            width: 90%; max-width: 810px; background: transparent; color: var(--neon-blue); border: 2px solid var(--neon-blue);
+            padding: 18px; border-radius: 12px; font-family: 'Poppins', sans-serif; font-size: 1.05rem; font-weight: 700; cursor: pointer;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2), inset 0 0 10px rgba(0, 243, 255, 0.1); text-shadow: 0 0 8px var(--neon-blue); transition: 0.3s;
+        }
+
+        .btn-submit:hover:not(:disabled) { background: rgba(0, 243, 255, 0.1); box-shadow: 0 0 25px rgba(0, 243, 255, 0.4), inset 0 0 15px rgba(0, 243, 255, 0.2); transform: translateY(-3px); }
+        .btn-submit:active:not(:disabled) { transform: scale(0.97) translateY(0); }
+        .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; border-color: var(--text-dim); color: var(--text-dim); box-shadow: none; text-shadow: none; }
+
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 15px var(--neon-green), inset 0 0 10px rgba(0, 255, 102, 0.2); }
+            50% { box-shadow: 0 0 30px var(--neon-green), inset 0 0 20px rgba(0, 255, 102, 0.4); }
+            100% { box-shadow: 0 0 15px var(--neon-green), inset 0 0 10px rgba(0, 255, 102, 0.2); }
+        }
+        .btn-submit.perfect { background: rgba(0, 255, 102, 0.1); color: var(--neon-green); border-color: var(--neon-green); text-shadow: 0 0 8px var(--neon-green); animation: pulseGlow 2s infinite; }
+
+        @media (min-width: 650px) {
+            .task-row { flex-direction: row; align-items: center; justify-content: space-between; }
+            .action-group { width: 250px; flex-shrink: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="header-content">
+            <div class="header-top-row">
+                <div class="header-title">
+                    <h1>PM COMPLIANCE</h1>
+                </div>
+                <div class="date-badge" id="current-date"></div>
+            </div>
+            
+            <div class="controls-row">
+                <select class="station-select" id="station-filter" onchange="switchStation()">
+                    <option value="ALL">Semua Stasiun</option>
+                    </select>
+
+                <div class="period-nav">
+                    <button class="period-btn active" onclick="switchPeriod('daily')">Daily</button>
+                    <button class="period-btn" onclick="switchPeriod('weekly')">Weekly</button>
+                    <button class="period-btn" onclick="switchPeriod('monday')">Monthly</button>
+                </div>
+            </div>
+
+            <div class="progress-wrapper">
+                <div class="progress-text">
+                    <span id="progress-count" style="text-shadow: 0 0 5px rgba(255,255,255,0.3);">Progress Filter Ini</span>
+                    <span id="progress-percent" style="color: var(--neon-blue); font-weight: 700; text-shadow: 0 0 10px var(--neon-blue); font-size: 1rem;">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progress-fill"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="task-container" id="task-list">
+        </div>
+
+    <div class="submit-panel">
+        <button class="btn-submit" id="btn-submit" onclick="submitData()">KIRIM DATA KEPATUHAN</button>
+    </div>
+
+    <script>
+        // TAUTKAN APPS SCRIPT LO DI SINI BRO
+        const API_URL = "https://script.google.com/macros/s/AKfycbz5XeAzqKiylgKbjtoDhmNKC2N3q3DeuL5_g2Pvn8MrIkMMiInFE0-RlY_BOUgtQ10G/exec";
+
+        const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+        document.getElementById('current-date').innerText = new Date().toLocaleDateString('id-ID', options).toUpperCase();
+
+        // FULL DATABASE (100% KOMPLIT TANPA KORUPSI)
+        const db = {
+            'daily': [
+                { id: 'd1', station: 'LOADING RAMP', task: 'Pembersihan Handrail, anaka tangga,plateform, gearbox,power pack & housing' },
+                { id: 'd2', station: 'LOADING RAMP', task: 'Pembersihan parit dan lantai di bagian bawah Hopper LR 1,2,3,4,5 dan 6' },
+                { id: 'd3', station: 'LOADING RAMP', task: 'Pembersihan Body Scraper Conveyor No.4,5,6,7 Dan 8' },
+                { id: 'd4', station: 'STERILISER', task: 'Pembersihan brondolan dari dalam rebusan' },
+                { id: 'd5', station: 'STERILISER', task: 'Pembersihan parit area steriliser dari lumpur & brondolan' },
+                { id: 'd6', station: 'STERILISER', task: 'Pembersihan Rail track dan powerpack' },
+                { id: 'd7', station: 'STERILISER', task: 'Pembersihan handrail,anak tangga & platform di atas sterilizer' },
+                { id: 'd8', station: 'STERILISER', task: 'Pembersihan pltae form ,Body Scraper Conveyor 1,2 dan 3' },
+                { id: 'd9', station: 'TIPPLER', task: 'Pembersihan brondolan yang berserakan dilantai Autofeeder' },
+                { id: 'd10', station: 'TIPPLER', task: 'Pembersihan dinding,handrail,anak tangga area Autofeeder' },
+                { id: 'd11', station: 'TIPPLER', task: 'Pembersihan Body Autofeeder Conveyor 1 dan 2' },
+                { id: 'd12', station: 'TIPPLER', task: 'Pembersihan power pack' },
+                { id: 'd13', station: 'THRESHER', task: 'Pembersihan area plateform gearbox thresher' },
+                { id: 'd14', station: 'THRESHER', task: 'Pembersihan janjangan, calix dan sampah disekitar HEBC & IEBC' },
+                { id: 'd15', station: 'THRESHER', task: 'Pembersihan Empty Bunch dari janjangan sangkut' },
+                { id: 'd16', station: 'THRESHER', task: 'Pembersihan area platform Empty Bunch Crusher' },
+                { id: 'd17', station: 'PRESS & DIGESTER', task: 'Drain Sand Trap Tank' },
+                { id: 'd18', station: 'PRESS & DIGESTER', task: 'Pembersihan handrail' },
+                { id: 'd19', station: 'PRESS & DIGESTER', task: 'Pembersihan tangga, lantai atas digester dan  lantai press' },
+                { id: 'd20', station: 'PRESS & DIGESTER', task: 'Pembersihan screen dan bodi vibrating screen' },
+                { id: 'd21', station: 'PRESS & DIGESTER', task: 'Siram air panas saringan chute dalam dan press cage' },
+                { id: 'd22', station: 'PRESS & DIGESTER', task: 'Pembersihan sampah deposit MPD' },
+                { id: 'd23', station: 'KERNEL', task: 'Pembersihan logam yang dalam magnet trap' },
+                { id: 'd24', station: 'KERNEL', task: 'Drain seluruh steam trap saat start' },
+                { id: 'd25', station: 'KERNEL', task: 'Pembersihan plateform & areal  Kernel Bunker  (Op. Despatch)' },
+                { id: 'd26', station: 'KERNEL', task: 'Pembersihan seluruh plate-form, tangga dan  lantai dari nut, fiber, kernel dan kotoran' },
+                { id: 'd27', station: 'KERNEL', task: 'Pembersihan chute kernel / shell Hydrocyclone dari drum ke conveyor' },
+                { id: 'd28', station: 'KLARIFIKASI', task: 'Pembersihan body Sludge Centrifuge' },
+                { id: 'd29', station: 'KLARIFIKASI', task: 'Drain seluruh steam trap saat start' },
+                { id: 'd30', station: 'KLARIFIKASI', task: 'Drain pasir dari tangki Sludge Tank, CCT, Sand Setling,  Recycle Tank dan Wet Oil Tank' },
+                { id: 'd31', station: 'KLARIFIKASI', task: 'Pembersihan lantai, plateform dan body tangki - tangki oil' },
+                { id: 'd32', station: 'KLARIFIKASI', task: 'Pengutipan minyak di parit dan sludge pit bila ada dan flashing S Cenntrifuge' },
+                { id: 'd33', station: 'WATER TREATMENT', task: 'Cek Oli Gerbox pompa chemical' },
+                { id: 'd34', station: 'WATER TREATMENT', task: 'Backwash Sand Filter, drain water Clarifier' },
+                { id: 'd35', station: 'BOILER', task: 'Backwash Softener' },
+                { id: 'd36', station: 'BOILER', task: 'Pembersihan seluruh plate-form conveyor boiler' },
+                { id: 'd37', station: 'BOILER', task: 'Pembersihan Deposit Wet Ash Conveyor yang terbuka dari genangan air dan kotoran' },
+                { id: 'd38', station: 'BOILER', task: 'Pembersihan seluruh plate-form, tangga dan parit dari  fiber, kerak/ abu dan kotoran' },
+                { id: 'd39', station: 'POWER HOUSE/ENGINE ROOM', task: 'Drain seluruh steam trap sebelum start turbin' },
+                { id: 'd40', station: 'POWER HOUSE/ENGINE ROOM', task: 'Pembersihan seluruh plate-form ,Handrail dan lantai' },
+                { id: 'd41', station: 'POWER HOUSE/ENGINE ROOM', task: 'Pembersihan Body Turbin,Genset dan BPV' }
+            ],
+            'weekly': [
+                { id: 'w1', station: 'LOADING RAMP', task: 'Pembersihan Power Pack LR' },
+                { id: 'w2', station: 'LOADING RAMP', task: 'Pembersihan body pintu hydraulic' },
+                { id: 'w3', station: 'LOADING RAMP', task: 'Pembersihan Roller agar tetap dapat berputar dan pelumasan' },
+                { id: 'w4', station: 'LOADING RAMP', task: 'Pengecekan rantai dan oli gearbox' },
+                { id: 'w5', station: 'LOADING RAMP', task: 'Pengecheckan Pintu dan kebocoran hydraulic' },
+                { id: 'w6', station: 'STERILISER', task: 'Pembersihan/korek bak Condensate' },
+                { id: 'w7', station: 'STERILISER', task: 'Pengosongan  salah satu Steilizer' },
+                { id: 'w8', station: 'STERILISER', task: 'Pengecekan injekser dan Oil  Gearbox dan Power Pack' },
+                { id: 'w9', station: 'STERILISER', task: 'Pembersihan body Sterilizer' },
+                { id: 'w10', station: 'TIPPLER', task: 'Pembersihan Body Tippler' },
+                { id: 'w11', station: 'TIPPLER', task: 'Pembersihan semua roller conveyor' },
+                { id: 'w12', station: 'TIPPLER', task: 'Pengecekan  Oil  Gearbox dan Power Pack' },
+                { id: 'w13', station: 'TIPPLER', task: 'Pembersihan Endapan/sampah Bak kontrol air diauto feeder' },
+                { id: 'w14', station: 'THRESHER', task: 'Pembersihan Thresher drum dari janjangan dan kotoran' },
+                { id: 'w15', station: 'THRESHER', task: 'Pengecekan keretakan spider arm dan kisi-kisi' },
+                { id: 'w16', station: 'THRESHER', task: 'Pengecekan dan pembersihan sampah pada shaft dan hanger-bearing conveyor Below dan Transverse' },
+                { id: 'w17', station: 'THRESHER', task: 'Pengecheckan USB Elevating dan Double Crusher' },
+                { id: 'w18', station: 'THRESHER', task: 'Pembersihan Body luar Thresher' },
+                { id: 'w19', station: 'EMPTY BUNCH', task: 'Pengechekan, Pembersihan dan pelumasan chain Empty Bunch' },
+                { id: 'w20', station: 'EMPTY BUNCH', task: 'Pembersihan endapan pada liquor tank' },
+                { id: 'w21', station: 'EMPTY BUNCH', task: 'Pembersihan Roller conveyor agar tetap dapat berputar dan pelumasan' },
+                { id: 'w22', station: 'EMPTY BUNCH', task: 'Pembersihan lantai Empty Bunch' },
+                { id: 'w23', station: 'PRESS & DIGESTER', task: 'Pembersihan dan pengecekan CBC (terutama hanger bearing, shaft, ribbon dan dinding)' },
+                { id: 'w24', station: 'PRESS & DIGESTER', task: 'Check rantai MPD' },
+                { id: 'w25', station: 'PRESS & DIGESTER', task: 'Pembersihan Roller MPD agar tetap dapat berputar dan pelumasan' },
+                { id: 'w26', station: 'PRESS & DIGESTER', task: 'Pembersihan bodi digester dan press' },
+                { id: 'w27', station: 'PRESS & DIGESTER', task: 'Pencucian Lantai bawah Press' },
+                { id: 'w28', station: 'PRESS & DIGESTER', task: 'Pembersihan Bottom plate digester' },
+                { id: 'w29', station: 'PRESS & DIGESTER', task: 'Pembersihan Vibrating Screen  (Bongkar)' },
+                { id: 'w30', station: 'PRESS & DIGESTER', task: 'Pengosongan Press yang operasi' },
+                { id: 'w31', station: 'PRESS & DIGESTER', task: 'Pembersihan Ducting fiber cyclone' },
+                { id: 'w32', station: 'KERNEL', task: 'Pembersihan ducting Fiber cyclone' },
+                { id: 'w33', station: 'KERNEL', task: 'Pembersihan Cone dan dump Hydrocylone' },
+                { id: 'w34', station: 'KERNEL', task: 'Pembersihan washing drum & pengurasan air Hidrocyclone' },
+                { id: 'w35', station: 'KERNEL', task: 'Pembersihan Roller Elevator agar tetap dapat berputar dan pelumasan' },
+                { id: 'w36', station: 'KERNEL', task: 'Pembersihan Nut Polishing drum' },
+                { id: 'w37', station: 'KERNEL', task: 'Pembersihan kotoran di Nut Silo dan Kernel Silo serta check kisi-kisi Heater Bank' },
+                { id: 'w38', station: 'KERNEL', task: 'Pembersihan kisi-kisi tray Kernel drier dan ducting udara' },
+                { id: 'w39', station: 'KERNEL', task: 'Pembersihan Impeler Destoner, LTDS I, LTDS II, Fiber Cyclone dan Kernel drier Fan' },
+                { id: 'w40', station: 'KERNEL', task: 'Pembersihan endapan pada Bak Hydrocyclone waste' },
+                { id: 'w41', station: 'KLARIFIKASI', task: 'Pencucian area Sludge centrifuge' },
+                { id: 'w42', station: 'KLARIFIKASI', task: 'Pembersihan Sand Cyclone' },
+                { id: 'w43', station: 'KLARIFIKASI', task: 'Pengosongan Sand Settling tank' },
+                { id: 'w44', station: 'KLARIFIKASI', task: 'Pembersihan plat form dan lainnnya' },
+                { id: 'w45', station: 'WATER TREATMENT', task: 'Cuci Tangki Chemical soda dan Alum' },
+                { id: 'w46', station: 'WATER TREATMENT', task: 'Melakukan Jar Test' },
+                { id: 'w47', station: 'BOILER', task: 'Pembersihan abu dapur/ fire grate dan chimney?Ash pit/Dust Collector' },
+                { id: 'w48', station: 'BOILER', task: 'Pembersihan impeler dan peralatan lainnya' },
+                { id: 'w49', station: 'BOILER', task: 'Cek dan bersihkan strainer swt' },
+                { id: 'w50', station: 'BOILER', task: 'Pembersihan Tangki Cemical Boiler' },
+                { id: 'w51', station: 'POWER HOUSE', task: 'Pembersihan Bagian dalam panel dan body panel' },
+                { id: 'w52', station: 'POWER HOUSE', task: 'Pembersihan lantai engine room' }
+            ],
+            'monday': [
+                { id: 'm1', station: 'WEIGHBRIDGE 1', task: 'Pembersihan pasir dan lumpur' },
+                { id: 'm2', station: 'WEIGHBRIDGE 1', task: 'Kalibrasi (internal)' },
+                { id: 'm3', station: 'WEIGHBRIDGE 1', task: 'Kalibrasi (eksternal)' },
+                { id: 'm4', station: 'WEIGHBRIDGE 2', task: 'Pembersihan pasir dan lumpur' },
+                { id: 'm5', station: 'WEIGHBRIDGE 2', task: 'Kalibrasi (internal)' },
+                { id: 'm6', station: 'WEIGHBRIDGE 2', task: 'Kalibrasi (eksternal)' },
+                { id: 'm7', station: 'FFB CONVEYOR', task: 'Pembersihan bodi dalam & luar (Line 1 - 8)' },
+                { id: 'm15', station: 'STERILIZER', task: 'Pembersihan bodi dalam dan Strainer (Semua Unit)' },
+                { id: 'm21', station: 'DIGESTER', task: 'Pembersihan Bottom Plate dan inpeksi keausan pisau, liner (Semua Unit)' },
+                { id: 'm27', station: 'SAND TRAP TANK', task: 'Pembersihan dan pencucian tangki' },
+                { id: 'm28', station: 'VIBRATING SCREEN', task: 'Pembersihan screen Press & Sludge' },
+                { id: 'm34', station: 'CRUDE OIL TANK', task: 'Pembersihan dan pencucian tangki' },
+                { id: 'm36', station: 'PIPA CRUDE OIL', task: 'Pembersihan Pipa Crude Oil' },
+                { id: 'm37', station: 'WET OIL TANK', task: 'Pencucian tangki dan steam coil' },
+                { id: 'm38', station: 'SLUDGE TANK 2', task: 'Pencucian tangki dan steam coil' },
+                { id: 'm39', station: 'CLARIFIER TANK', task: 'Pencucian tangki, steam coil dan Hidrostatic test' },
+                { id: 'm43', station: 'RECOVERY TANK', task: 'Pencucian tangki dan steam coil' },
+                { id: 'm44', station: 'PIPA SLUDGE', task: 'Pembersihan Pipa Header SC' },
+                { id: 'm45', station: 'LTDS 1 - 3', task: 'Check kebocoran ducting dan cyclone' },
+                { id: 'm48', station: 'HIDROCYCLONE', task: 'Check keausan cone, dump dan liner (Line A & B)' },
+                { id: 'm52', station: 'KERNEL DRIER 1-4', task: 'Pembersihan Fan, Kisi-kisi Heater Bank & Kisi lantai' },
+                { id: 'm61', station: 'BOILER NO 01', task: 'Inspeksi Boiler, Pembersihan Phase 1, Phase 2 Dan Phase 3' },
+                { id: 'm63', station: 'THERMAL DEAERATOR', task: 'Pencucian tangki, sightglass, valve, check nozel/injector & pengecatan' },
+                { id: 'm65', station: 'BPV', task: 'Inspeksi BPV' },
+                { id: 'm66', station: 'WATER TREATMENT', task: 'Pencucian Clarifier Tank & Sendimen Tank' },
+                { id: 'm69', station: 'WATER TREATMENT', task: 'Inspeksi Sand Filter 1 & 2' },
+                { id: 'm71', station: 'WATER TREATMENT', task: 'Pencucian/pengecatan Water Tower 1 & 2' },
+                { id: 'm73', station: 'WATER TREATMENT', task: 'Pencucian/Kalibrasi injection chem' },
+                { id: 'm74', station: 'SOFTENER', task: 'Pencucian Tangki Softener No.1 & No.2' },
+                { id: 'm76', station: 'OIL STORAGE', task: 'Cuci tangki dan steam coil setiap 2.500 ton dan hidrostatic test' },
+                { id: 'm84', station: 'KERNEL BISLEY', task: 'Pembersihan bagian dalam dan Check conveyor 1-3' },
+                { id: 'm90', station: 'TANGKI SOLAR', task: 'Cuci tangki solar Utama & Distribusi' },
+                { id: 'm93', station: 'STEAM TRAP', task: 'Pembersihan Filter Steam Trap di Kernel, Klarifikasi, Power, Boiler' }
+            ]
+        };
+
+        let currentPeriod = 'daily';
+        let currentStation = 'ALL';
+        let taskStates = { 'daily': {}, 'weekly': {}, 'monday': {} };
+
+        // Generate Dropdown Options Dinamis
+        function populateStationFilter() {
+            const select = document.getElementById('station-filter');
+            const stations = new Set();
+            
+            // Ambil semua station dari semua periode
+            for(let key in db) {
+                db[key].forEach(item => stations.add(item.station));
+            }
+            
+            // Masukin ke dropdown
+            stations.forEach(st => {
+                const option = document.createElement('option');
+                option.value = st; option.innerText = st;
+                select.appendChild(option);
+            });
+        }
+
+        function switchPeriod(period) {
+            currentPeriod = period;
+            document.querySelectorAll('.period-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            renderTasks();
+            updateProgress();
+        }
+
+        function switchStation() {
+            currentStation = document.getElementById('station-filter').value;
+            renderTasks();
+            updateProgress();
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('task-list');
+            container.innerHTML = '';
+            
+            // Filter Data Berdasarkan Period & Station
+            let currentData = db[currentPeriod];
+            if(currentStation !== 'ALL') {
+                currentData = currentData.filter(item => item.station === currentStation);
+            }
+
+            if(currentData.length === 0) {
+                container.innerHTML = `<div style="text-align:center; color:var(--text-dim); padding:40px;">Tidak ada task untuk stasiun ini di periode terpilih.</div>`;
+                return;
+            }
+            
+            currentData.forEach(item => {
+                const currentState = taskStates[currentPeriod][item.id] || '';
+                const activeSudah = currentState === 'sudah' ? 'state-sudah' : '';
+                const activeBelum = currentState === 'belum' ? 'state-belum' : '';
+
+                const row = document.createElement('div');
+                row.className = `task-row ${activeSudah} ${activeBelum}`;
+                row.id = `row-${item.id}`;
+                
+                row.innerHTML = `
+                    <div class="task-info">
+                        <span class="station-badge">${item.station}</span>
+                        <div class="task-text">${item.task}</div>
+                    </div>
+                    <div class="action-group">
+                        <div class="action-btn btn-sudah" onclick="setStatus('${item.id}', 'sudah')">✔️ SUDAH</div>
+                        <div class="action-btn btn-belum" onclick="setStatus('${item.id}', 'belum')">❌ BELUM</div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function setStatus(id, state) {
+            taskStates[currentPeriod][id] = state;
+            const row = document.getElementById(`row-${id}`);
+            row.classList.remove('state-sudah', 'state-belum');
+            row.classList.add(`state-${state}`);
+            
+            row.style.transform = "scale(0.98)";
+            setTimeout(() => { row.style.transform = ""; }, 150);
+
+            updateProgress();
+        }
+
+        function updateProgress() {
+            // Hitung progress hanya untuk item yang TAMPIL di filter saat ini
+            let currentData = db[currentPeriod];
+            if(currentStation !== 'ALL') {
+                currentData = currentData.filter(item => item.station === currentStation);
+            }
+            
+            const totalTasks = currentData.length;
+            let totalSudah = 0;
+            let totalDikerjakan = 0; 
+            
+            currentData.forEach(item => {
+                const state = taskStates[currentPeriod][item.id];
+                if(state) {
+                    totalDikerjakan++;
+                    if(state === 'sudah') totalSudah++;
+                }
+            });
+
+            const percent = totalTasks === 0 ? 0 : Math.round((totalSudah / totalTasks) * 100);
+            const percentEl = document.getElementById('progress-percent');
+            const barFill = document.getElementById('progress-fill');
+            const btnSubmit = document.getElementById('btn-submit');
+            
+            percentEl.innerText = `${percent}%`;
+            barFill.style.width = `${percent}%`;
+
+            if(percent >= 80) {
+                barFill.style.background = 'var(--neon-green)'; barFill.style.boxShadow = '0 0 15px var(--neon-green)';
+                percentEl.style.color = 'var(--neon-green)'; percentEl.style.textShadow = '0 0 10px var(--neon-green)';
+                btnSubmit.classList.add('perfect');
+            } else if (percent >= 40) {
+                barFill.style.background = '#f59e0b'; barFill.style.boxShadow = '0 0 15px #f59e0b';
+                percentEl.style.color = '#f59e0b'; percentEl.style.textShadow = '0 0 10px #f59e0b';
+                btnSubmit.classList.remove('perfect');
+            } else {
+                barFill.style.background = 'var(--neon-red)'; barFill.style.boxShadow = '0 0 15px var(--neon-red)';
+                percentEl.style.color = 'var(--neon-red)'; percentEl.style.textShadow = '0 0 10px var(--neon-red)';
+                btnSubmit.classList.remove('perfect');
+            }
+
+            // Hitung keseluruhan item yang udah diisi (tanpa peduli filter) buat text tombol
+            let globalDikerjakan = Object.keys(taskStates[currentPeriod]).length;
+            btnSubmit.innerText = `KIRIM DATA KEPATUHAN (${globalDikerjakan} TERISI)`;
+        }
+
+        // FUNGSI SEND DATA KE APPS SCRIPT
+        function submitData() {
+            let packageData = [];
+            
+            // Loop melalui state yang udah diisi aja
+            for (let key in taskStates[currentPeriod]) {
+                let statusEksekusi = taskStates[currentPeriod][key].toUpperCase(); // SUDAH atau BELUM
+                let taskObj = db[currentPeriod].find(t => t.id === key);
+                
+                packageData.push({
+                    stasiun: taskObj.station,
+                    task: taskObj.task,
+                    periode: currentPeriod.toUpperCase(),
+                    status: statusEksekusi
+                });
+            }
+
+            if(packageData.length === 0) {
+                alert("Pilih minimal satu status (SUDAH/BELUM) bro, jangan kosongan!");
+                return;
+            }
+
+            let btn = document.getElementById('btn-submit');
+            let originalText = btn.innerText;
+            btn.innerText = "MENGIRIM DATA...";
+            btn.disabled = true;
+
+            // Setup Payload JSON dengan flag 'compliance'
+            const payload = {
+                jenisForm: 'compliance',
+                data: packageData
+            };
+
+            const params = new URLSearchParams();
+            params.append('payloadData', JSON.stringify(payload));
+
+            fetch(API_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params.toString()
+            })
+            .then(() => {
+                alert(`🔥 MANTAP! DATA TERKIRIM 🔥\n\nSebanyak ${packageData.length} item berhasil masuk ke Schedule_Cleaning.`);
+                btn.innerText = originalText;
+                btn.disabled = false;
+                
+                // Clear state setelah submit sukses
+                taskStates[currentPeriod] = {};
+                renderTasks();
+                updateProgress();
+            })
+            .catch(error => {
+                alert("Gagal kirim bro! Cek koneksi atau URL Apps Script lo.");
+                btn.innerText = originalText;
+                btn.disabled = false;
+            });
+        }
+
+        // Init App
+        populateStationFilter();
+        renderTasks();
+        updateProgress();
+    </script>
+</body>
+</html>
